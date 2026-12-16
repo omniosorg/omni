@@ -334,7 +334,7 @@ function upstream_diff {
 		echo
 
 		$git -c color.ui=always log \
-		    --reverse --no-merges --abbrev-commit \
+		    --reverse --no-merges --abbrev=11 \
 		    --pretty="tformat: $pp" \
 		    master..origin/upstream_gate \
 		    | ud_process "$arg" https://www.illumos.org/issues
@@ -345,7 +345,7 @@ function upstream_diff {
 		echo "JOYENT ($hash..):"
 		echo
 		$git -c color.ui=always log \
-		    --reverse --no-merges --abbrev-commit \
+		    --reverse --no-merges --abbrev=11 \
 		    --grep='^OS-' --grep='^LX' \
 		    --pretty="tformat: $pp" \
 		    "$hash..$head" \
