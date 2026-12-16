@@ -896,7 +896,7 @@ function abort_gate {
 }
 
 # Should use `jq` - add to omnios-extra?
-# shellcheck disable=SC2317
+# shellcheck disable=SC2317,SC2329
 function json_get_key {
 	typeset file="$1"
 	typeset key="$2"
