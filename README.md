@@ -1,4 +1,4 @@
-<img src="http://www.omniosce.org/OmniOSce_logo.svg" height="128">
+<img src="https://omnios.org/OmniOSce_logo.svg" height="128">
 
 # Building OmniOSce
 
@@ -7,8 +7,11 @@ OmniOSce on your own server or within a non-global zone.
 
 Each version of OmniOS can only be built on the same version so if you want
 to build bloody, you need a machine running up-to-date bloody and the same
-for a stable branch such as r151022 - you will need a machine running the
+for a stable branch such as r151060 - you will need a machine running the
 same release version.
+
+More background can be found in the
+[OmniOS build instructions](https://omnios.org/dev/build_instructions).
 
 
 ### Quick start (building in global zone)
@@ -26,6 +29,10 @@ same release version.
 % git clone https://github.com/omniosorg/omni.git
 % cd omni
 ```
+
+> Alternatively, install the `ooce/developer/omni` package from the
+> `extra.omnios` repository and use `/opt/ooce/omni/setup` and
+> `/opt/ooce/bin/omni` in place of the commands below.
 
 If you just want to build then you can check out the code directly from the
 _omniosorg_ GitHub repository - just pass the build directory as an argument
@@ -57,11 +64,31 @@ To build media, use the `build_media` target:
 % omni build_media
 ```
 
+### The illumos build environment
+
+The setup script creates an `omnios.env` file in the build directory. This is
+the environment file used when building `illumos-omnios`. It takes its
+settings, including the choice of primary and shadow compilers, from the
+`usr/src/tools/env` directory of the `illumos-omnios` clone, so it follows
+the branch that is being built. Local overrides can be added to the end of
+the file.
+
+### Building for aarch64
+
+On releases which provide the aarch64 cross-build tools, currently only
+bloody, the setup script offers to install them. OmniOS can then be built
+for aarch64 with:
+
+```
+% omni build_braich
+```
+
 ### Example build zone setup
 
 Building within a zone also works well with a couple of additional privileges
-over the default set as shown in the example below. It is however not
-possible to generate release media from within a zone.
+over the default set as shown in the example below. The two read-only `lofs`
+mounts are needed in order to build the `kayak-kernel` package. It is however
+not possible to generate release media from within a zone.
 
 To create a zone suitable for building:
 
@@ -80,6 +107,18 @@ zonecfg:omni> set ip-type=exclusive
 zonecfg:omni> add net
 zonecfg:omni:net> set physical=omni0
 zonecfg:omni:net> end
+zonecfg:omni> add fs
+zonecfg:omni:fs> set dir=/boot
+zonecfg:omni:fs> set special=/boot
+zonecfg:omni:fs> set type=lofs
+zonecfg:omni:fs> add options [ro]
+zonecfg:omni:fs> end
+zonecfg:omni> add fs
+zonecfg:omni:fs> set dir=/platform/i86pc/kernel/amd64
+zonecfg:omni:fs> set special=/platform/i86pc/kernel/amd64
+zonecfg:omni:fs> set type=lofs
+zonecfg:omni:fs> add options [ro]
+zonecfg:omni:fs> end
 zonecfg:omni> verify
 zonecfg:omni> commit
 zonecfg:omni> exit
@@ -89,7 +128,7 @@ A ZFS file system has been created for this zone.
 Sanity Check: Looking for 'entire' incorporation.
        Image: Preparing at /data/zone/omni/root.
 
-   Publisher: Using omnios (https://pkg.omniosce.org/r151022/core).
+   Publisher: Using omnios (https://pkg.omnios.org/r151060/core/).
 ...
 
 # zoneadm -z omni boot

@@ -80,7 +80,8 @@ fi
 if [[ "$release" = r* ]]; then
 	relnum="${release:1}"
 else
-	relnum="`grep ONNV_BUILDNUM= "$illumos_env" | cut -d= -f2`"
+	relnum="`awk -F= '$1 == "VERSION" { print $2 }' /etc/os-release`"
+	relnum="${relnum//[a-z]/}"
 	[ -z "$relnum" ] && relnum=151999
 fi
 
