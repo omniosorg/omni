@@ -245,6 +245,17 @@ function check_child {
 	    || abort "$_branch is not a child of $branch"
 }
 
+# A remote HEAD reference makes the name of a remote that is also a branch
+# ambiguous to git; remove it and stop git fetch (2.48+) from recreating it.
+function remove_remote_head {
+	typeset remote="${1:?}"
+
+	$git config "remote.$remote.followRemoteHEAD" never
+	$git symbolic-ref -q "refs/remotes/$remote/HEAD" >/dev/null \
+	    && $git remote set-head "$remote" --delete
+	return 0
+}
+
 function update_illumos_bloody {
 	(
 		cd "$illumos_clone"
@@ -253,6 +264,7 @@ function update_illumos_bloody {
 
 		for _branch in upstream_gate upstream_joyent; do
 			banner "Updating $_branch branch"
+			remove_remote_head "$_branch"
 			$git checkout "$_branch"
 			$git pull --rebase "$_branch" master
 		done
