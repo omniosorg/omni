@@ -188,6 +188,10 @@ function shorten_url {
 	curl -s --data-urlencode "url=$*" https://i.no.de | cut -d '"' -f8
 }
 
+function git_or_abort {
+	$git "$@" || abort "'git $*' failed in $PWD"
+}
+
 function anything_to_push {
 	[ "$gituser" = omniosorg ] && return 1
 	$git for-each-ref --format="%(refname:short) %(push:track)" refs/heads \
@@ -260,16 +264,16 @@ function update_illumos_bloody {
 	(
 		cd "$illumos_clone"
 		reset_illumos_branch
-		$git pull upstream "$branch" --rebase --no-edit --tags
+		git_or_abort pull upstream "$branch" --rebase --no-edit --tags
 
 		for _branch in upstream_gate upstream_joyent; do
 			banner "Updating $_branch branch"
 			remove_remote_head "$_branch"
-			$git checkout "$_branch"
-			$git pull --rebase "$_branch" master
+			git_or_abort checkout "$_branch"
+			git_or_abort pull --rebase "$_branch" master
 		done
 
-		$git checkout "$branch"
+		git_or_abort checkout "$branch"
 
 		echo
 		# Check to see if there are any updates to push back
@@ -290,7 +294,7 @@ function update_illumos_stable {
 	(
 		cd "$illumos_clone"
 		reset_illumos_branch
-		$git pull upstream "$branch" --rebase --no-edit --tags
+		git_or_abort pull upstream "$branch" --rebase --no-edit --tags
 		$git fetch origin
 		$git remote prune origin
 		echo
@@ -372,7 +376,7 @@ function update_omnios {
 	banner "Updating $release OmniOS build"
         (
 		cd "$omnios_clone"
-		$git pull upstream "$branch" --rebase --no-edit --tags
+		git_or_abort pull upstream "$branch" --rebase --no-edit --tags
 		$git fetch origin
 		$git remote prune origin
 		echo
@@ -390,7 +394,7 @@ function update_kayak {
 	banner "Updating $release kayak"
 	(
 		cd "$kayak_clone"
-		$git pull upstream "$branch" --rebase --no-edit
+		git_or_abort pull upstream "$branch" --rebase --no-edit
 		echo
 		if anything_to_push && ask "Push updates to github/$gituser?"
 		then
@@ -406,7 +410,7 @@ function update_extra {
 		banner "Updating $release `basename "$repo"`"
 		(
 			cd "$repo"
-			$git pull upstream "$branch" --rebase --no-edit
+			git_or_abort pull upstream "$branch" --rebase --no-edit
 			echo
 			if anything_to_push \
 			    && ask "Push updates to github/$gituser?"
@@ -414,7 +418,7 @@ function update_extra {
 				$git push origin "$branch"
 				$git gc --auto
 			fi
-		)
+		) || return 1
 	done
 }
 
@@ -1116,14 +1120,14 @@ function lx_begin {
 	check_repo "$lxdata_clone" "$branch"
 
 	(
-		$git -C "$lxdata_clone" pull
+		git_or_abort -C "$lxdata_clone" pull
 		[ -f "${ij}-ALL-commits" ] && \
 		    abort "An LX merge session is in progress, aborting."
 
 		cd "$illumos_clone"
 		reset_illumos_branch
 		# Ensure that the local branch is fully up-to-date
-		$git pull upstream "$branch" --rebase --no-edit --tags || exit 1
+		git_or_abort pull upstream "$branch" --rebase --no-edit --tags
 		$git checkout upstream_joyent || exit 1
 
 		echo "--- Building list of new commits"
